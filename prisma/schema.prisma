@@ -1,0 +1,109 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Customer - the main entity
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  email     String?
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  loans          Loan[]
+  payments       Payment[]
+  savingsEntries SavingsEntry[]
+  savingsGoals   SavingsGoal[]
+}
+
+// Loan - tracking loans per customer
+model Loan {
+  id               String   @id @default(cuid())
+  customerId       String
+  principalAmount  Float
+  interestMode     String   // 'percentage' | 'fixed'
+  interestRate     Float
+  fixedTotalAmount Float
+  totalPayable     Float
+  interestAmount   Float
+  durationMonths   Int
+  paymentFrequency String   // 'daily' | 'weekly' | 'monthly'
+  totalPayments    Int
+  paymentPerSchedule Float
+  startDate        String
+  endDate          String
+  totalPaid        Float    @default(0)
+  remainingBalance Float
+  status           String   @default("active") // 'active' | 'completed' | 'settled' | 'renewed'
+  renewedFromLoanId String?
+  renewedDate      String?
+  settledDate      String?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  customer  Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  payments  Payment[]
+}
+
+// Payment - individual payment records
+model Payment {
+  id            String   @id @default(cuid())
+  loanId        String
+  customerId    String
+  amount        Float
+  date          String?
+  scheduledDate String
+  status        String   @default("pending") // 'paid' | 'missed' | 'pending'
+  note          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  loan     Loan     @relation(fields: [loanId], references: [id], onDelete: Cascade)
+}
+
+// SavingsEntry - individual savings entries
+model SavingsEntry {
+  id         String   @id @default(cuid())
+  customerId String
+  amount     Float
+  date       String
+  note       String?
+  createdAt  DateTime @default(now())
+  
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+// SavingsGoal - savings goal per customer
+model SavingsGoal {
+  id           String   @id @default(cuid())
+  customerId   String
+  name         String
+  targetAmount Float
+  currentAmount Float  @default(0)
+  deadline     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+// Settings - app settings (PIN, etc.)
+model Settings {
+  id        String @id @default("app-settings")
+  pinEnabled Boolean @default(true)
+  pin       String  @default("000000")
+  updatedAt DateTime @updatedAt
+}
